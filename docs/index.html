@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pinyin Pairs</title>
+<meta name="description" content="Random pinyin pairs for choosing a Chinese name.">
+<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #faf9f6; --fg: #1c1b1a; --muted: #8a8680; --line: #e4e1db;
+    --accent: #b8382b; --accent-fg: #fff;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161514; --fg: #ecebe8; --muted: #86827c; --line: #2e2c2a; --accent: #e0624f; --accent-fg: #161514; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto; max-width: 40rem;
+    padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem 3rem;
+    background: var(--bg); color: var(--fg);
+    font: 1rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2 {
+    margin: 0; font-size: .75rem; font-weight: 500;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .controls {
+    position: sticky; top: 0; z-index: 1; background: var(--bg);
+    display: flex; flex-wrap: wrap; gap: .5rem; align-items: stretch;
+    padding: 1rem 0; margin-bottom: .5rem; border-bottom: 1px solid var(--line);
+  }
+  .controls > * { height: 2.75rem; border: 1px solid var(--line); border-radius: .5rem; }
+  .slot { flex: 1 1 4.5rem; min-width: 4.5rem; font-size: 1.125rem; color: var(--muted); }
+  .slot.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+  #swap { flex: 0 0 2.75rem; font-size: 1.125rem; }
+  #n { flex: 0 0 4rem; width: 4rem; text-align: center; background: none; }
+  #go { flex: 1 1 7rem; background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; }
+  button:active { opacity: .6; }
+
+  #pairs { list-style: none; margin: 0 0 2.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); column-gap: 1.5rem; }
+  #pairs li { display: flex; border-bottom: 1px solid var(--line); }
+  #pairs button { padding: .7rem .4rem .7rem 0; font-size: 1.25rem; text-align: left; }
+  #pairs button + button { flex: 1; }
+  #pairs button.on, #all button.on { color: var(--accent); font-weight: 600; }
+
+  #all { display: flex; flex-wrap: wrap; gap: 0 .25rem; margin-top: .75rem; }
+  #all button { padding: .3rem .4rem; color: var(--muted); }
+  #all button:hover { color: var(--fg); }
+</style>
+</head>
+<body>
+<h1>Pinyin pairs</h1>
+
+<div class="controls">
+  <button class="slot" id="s0" aria-label="First position"></button>
+  <button id="swap" aria-label="Swap positions" title="Swap positions">⇄</button>
+  <button class="slot" id="s1" aria-label="Second position"></button>
+  <input id="n" type="number" inputmode="numeric" min="1" max="200" value="10" aria-label="Number of pairs">
+  <button id="go">Generate</button>
+</div>
+
+<ul id="pairs"></ul>
+
+<h2 id="all-title"></h2>
+<div id="all"></div>
+
+<script>
+// Toneless Mandarin syllables, from the Unihan kMandarin readings.
+const P = "a ai an ang ao ba bai ban bang bao bei ben beng bi bian biang biao bie bin bing bo bu ca cai can cang cao ce cei cen ceng cha chai chan chang chao che chen cheng chi chong chou chu chua chuai chuan chuang chui chun chuo ci cong cou cu cuan cui cun cuo da dai dan dang dao de den deng di dia dian diao die ding diu dong dou du duan dui dun duo e ei en eng er fa fan fang fei fen feng fo fou fu ga gai gan gang gao ge gei gen geng gong gou gu gua guai guan guang gui gun guo ha hai han hang hao he hei hen heng hong hou hu hua huai huan huang hui hun huo ji jia jian jiang jiao jie jin jing jiong jiu ju juan jue jun ka kai kan kang kao ke kei ken keng kong kou ku kua kuai kuan kuang kui kun kuo la lai lan lang lao le lei leng li lia lian liang liao lie lin ling liu lo long lou lu luan lun luo lü lüe ma mai man mang mao me mei men meng mi mian miao mie min ming miu mo mou mu na nai nan nang nao ne nei nen neng ni nian niang niao nie nin ning niu nong nou nu nuan nun nuo nü nüe o ou pa pai pan pang pao pei pen peng pi pian piao pie pin ping po pou pu qi qia qian qiang qiao qie qin qing qiong qiu qu quan que qun ran rang rao re ren reng ri rong rou ru rua ruan rui run ruo sa sai san sang sao se sen seng sha shai shan shang shao she shei shen sheng shi shou shu shua shuai shuan shuang shui shun shuo si song sou su suan sui sun suo ta tai tan tang tao te teng ti tian tiao tie ting tong tou tu tuan tui tun tuo wa wai wan wang wei wen weng wo wu xi xia xian xiang xiao xie xin xing xiong xiu xu xuan xue xun ya yan yang yao ye yi yin ying yo yong you yu yuan yue yun za zai zan zang zao ze zei zen zeng zha zhai zhan zhang zhao zhe zhen zheng zhi zhong zhou zhu zhua zhuai zhuan zhuang zhui zhun zhuo zi zong zou zu zuan zui zun zuo".split(" ");
+
+const $ = id => document.getElementById(id);
+const KEY = "pinyin-pairs";
+
+let lock = null;   // { s: syllable, pos: 0 | 1 }
+let pairs = [];    // [[first, second], ...]
+
+const pick = () => P[Math.floor(Math.random() * P.length)];
+
+function count() {
+  const n = Math.min(200, Math.max(1, parseInt($("n").value, 10) || 10));
+  $("n").value = n;
+  return n;
+}
+
+function generate() {
+  const n = count();
+  if (lock) {
+    // n distinct partners for the locked syllable (partial shuffle)
+    const pool = P.slice();
+    for (let i = 0; i < n; i++) {
+      const j = i + Math.floor(Math.random() * (pool.length - i));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    pairs = pool.slice(0, n).map(x => lock.pos ? [x, lock.s] : [lock.s, x]);
+  } else {
+    const seen = new Set();
+    pairs = [];
+    while (pairs.length < n) {
+      const a = pick(), b = pick();
+      if (!seen.has(a + " " + b)) { seen.add(a + " " + b); pairs.push([a, b]); }
+    }
+  }
+  render();
+}
+
+function toggleLock(s, pos) {
+  lock = lock && lock.s === s && lock.pos === pos ? null : { s, pos };
+  render();
+}
+
+function swap() {
+  if (lock) lock.pos = 1 - lock.pos;
+  pairs = pairs.map(([a, b]) => [b, a]);
+  render();
+}
+
+function render() {
+  for (const pos of [0, 1]) {
+    const on = !!lock && lock.pos === pos;
+    const el = $("s" + pos);
+    el.textContent = on ? lock.s : "any";
+    el.classList.toggle("on", on);
+    el.title = on ? "Unlock" : "";
+  }
+  $("pairs").innerHTML = pairs.map(pair => "<li>" + pair.map((s, pos) =>
+    `<button data-s="${s}" data-pos="${pos}"${lock && lock.s === s && lock.pos === pos ? ' class="on"' : ""}>${s}</button>`
+  ).join("") + "</li>").join("");
+  for (const b of $("all").children) b.classList.toggle("on", !!lock && lock.s === b.dataset.s);
+  try { localStorage.setItem(KEY, JSON.stringify({ n: $("n").value, lock, pairs })); } catch {}
+}
+
+$("all-title").textContent = `All pinyin · ${P.length}`;
+$("all").innerHTML = P.map(s => `<button data-s="${s}">${s}</button>`).join("");
+
+$("go").onclick = generate;
+$("swap").onclick = swap;
+$("n").onchange = count;
+$("n").onkeydown = e => { if (e.key === "Enter") generate(); };
+$("s0").onclick = $("s1").onclick = e => { if (e.currentTarget.classList.contains("on")) { lock = null; render(); } };
+$("pairs").onclick = e => {
+  const b = e.target.closest("button");
+  if (b) toggleLock(b.dataset.s, +b.dataset.pos);
+};
+$("all").onclick = e => {
+  const b = e.target.closest("button");
+  if (b) toggleLock(b.dataset.s, lock ? lock.pos : 0);
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  $("n").value = saved.n;
+  lock = saved.lock;
+  pairs = saved.pairs;
+  count();
+  render();
+} catch {
+  lock = null;
+  generate();
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>

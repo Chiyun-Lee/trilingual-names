@@ -6,6 +6,8 @@ A tool for exploring and curating Chinese character data across Mandarin (pinyin
 |--------|---------|
 | ![Curate page — search and vote on characters](data/assets/Screenshot%202026-04-06%20at%2020.04.54.png) | ![Explore page — parallel categories flow](data/assets/Screenshot%202026-04-06%20at%2020.05.19.png) |
 
+**Pinyin Pairs** — a small installable web app for generating random pinyin pairs when brainstorming a name: https://chiyun-lee.github.io/trilingual-names/ (source in `docs/`).
+
 ## TODO
 
 ```
