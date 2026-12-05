@@ -6,7 +6,7 @@ A tool for exploring and curating Chinese character data across Mandarin (pinyin
 |--------|---------|
 | ![Curate page — search and vote on characters](data/assets/Screenshot%202026-04-06%20at%2020.04.54.png) | ![Explore page — parallel categories flow](data/assets/Screenshot%202026-04-06%20at%2020.05.19.png) |
 
-**Pinyin Pairs** — a small installable web app for generating random pinyin pairs when brainstorming a name: https://chiyun-lee.github.io/trilingual-names/ (source in `docs/`).
+**Pinyin Pairs** — a small installable web app for generating random pinyin pairs when brainstorming a name: https://chiyun-lee.github.io/trilingual-names/ (source in `docs/`). It also has a searchable browser of the ONS 2025 boys' names for England and Wales; its data file, `docs/boys-names-2025.json`, is exported by `src/03_playing-with-data/2026-12-05_ons_boys_names.ipynb`.
 
 ## TODO
 

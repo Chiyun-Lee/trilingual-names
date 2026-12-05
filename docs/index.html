@@ -27,10 +27,13 @@
     font: 1rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
-  h1, h2 {
+  h2, nav a, th {
     margin: 0; font-size: .75rem; font-weight: 500;
     letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
   }
+  nav { display: flex; gap: 1.25rem; margin: -.5rem 0; }
+  nav a { padding: .5rem 0; text-decoration: none; }
+  nav a[aria-current] { color: var(--fg); }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; background: none; border: 0; padding: 0; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -42,10 +45,12 @@
   }
   .controls > * { height: 2.75rem; border: 1px solid var(--line); border-radius: .5rem; }
   .slot { flex: 1 1 4.5rem; min-width: 4.5rem; font-size: 1.125rem; color: var(--muted); }
-  .slot.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+  .slot.on, .sort.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
   #swap { flex: 0 0 2.75rem; font-size: 1.125rem; }
   #n { flex: 0 0 4rem; width: 4rem; text-align: center; background: none; }
   #go { flex: 1 1 7rem; background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; }
+  #q { flex: 1 1 8rem; min-width: 0; padding: 0 .75rem; background: none; appearance: none; }
+  .sort { flex: 0 0 auto; padding: 0 .9rem; color: var(--muted); }
   button:active { opacity: .6; }
 
   #pairs { list-style: none; margin: 0 0 2.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); column-gap: 1.5rem; }
@@ -57,11 +62,24 @@
   #all { display: flex; flex-wrap: wrap; gap: 0 .25rem; margin-top: .75rem; }
   #all button { padding: .3rem .4rem; color: var(--muted); }
   #all button:hover { color: var(--fg); }
+
+  .note { margin: .5rem 0 0; font-size: .8125rem; color: var(--muted); }
+  #names { width: 100%; margin-top: 1rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #names th { padding: 0 0 .4rem; text-align: left; }
+  #names td { padding: .7rem 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+  #names td:nth-child(2) { padding-right: .75rem; font-size: 1.25rem; color: var(--fg); overflow-wrap: anywhere; }
+  #names :is(th, td):first-child { width: 4rem; }
+  #names :is(th, td):last-child { text-align: right; }
+  #names-msg { margin: 1.5rem 0; color: var(--muted); }
 </style>
 </head>
 <body>
-<h1>Pinyin pairs</h1>
+<nav aria-label="Views">
+  <a href="#/" data-view="pairs">Pinyin pairs</a>
+  <a href="#/names" data-view="names">Boys’ names</a>
+</nav>
 
+<section id="v-pairs">
 <div class="controls">
   <button class="slot" id="s0" aria-label="First position"></button>
   <button id="swap" aria-label="Swap positions" title="Swap positions">⇄</button>
@@ -74,6 +92,25 @@
 
 <h2 id="all-title"></h2>
 <div id="all"></div>
+</section>
+
+<section id="v-names" hidden>
+<div class="controls">
+  <input id="q" type="search" placeholder="Search names" aria-label="Search names" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+  <button class="sort" data-sort="rank">Rank</button>
+  <button class="sort" data-sort="az">A–Z</button>
+</div>
+
+<h2 id="names-title">Boys’ names</h2>
+<p class="note">Baby boys born in England and Wales in 2025, by exact spelling. Names given to fewer than 3 babies are not published. Source: Office for National Statistics, licensed under the Open Government Licence.</p>
+
+<table id="names" hidden>
+  <thead><tr><th>Rank</th><th>Name</th><th>Babies</th></tr></thead>
+  <tbody></tbody>
+</table>
+<p id="names-msg" role="status"></p>
+<div id="more"></div>
+</section>
 
 <script>
 // Toneless Mandarin syllables, from the Unihan kMandarin readings.
@@ -168,6 +205,97 @@ try {
   lock = null;
   generate();
 }
+
+// ── Boys' names browser ──
+// docs/boys-names-2025.json: [[rank, name, count], ...] in rank order,
+// exported by src/03_playing-with-data/2026-12-05_ons_boys_names.ipynb.
+const NAMES_KEY = "boys-names", VIEW_KEY = "pinyin-pairs-view";
+const BATCH = 200;   // rows added per scroll step
+const fmt = new Intl.NumberFormat("en-GB");
+const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const norm = s => s.toLowerCase().replace(/[^a-z]/g, "");   // "Leo James" finds "Leo-James"
+
+let byRank = null, byName = null, loading = null;
+let find = { q: "", sort: "rank" };
+let hits = [], shown = 0;
+
+const rowsHtml = rows => rows.map(([rank, name, n]) =>
+  `<tr><td>${rank}</td><td>${esc(name)}</td><td>${fmt.format(n)}</td></tr>`).join("");
+
+function showMore() {
+  if (shown >= hits.length) return;
+  $("names").tBodies[0].insertAdjacentHTML("beforeend", rowsHtml(hits.slice(shown, shown + BATCH)));
+  shown += BATCH;
+}
+
+function renderNames() {
+  for (const b of document.querySelectorAll(".sort")) {
+    const on = b.dataset.sort === find.sort;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+  }
+  if (!byRank) return;
+  const q = norm(find.q);
+  const all = find.sort === "az" ? byName : byRank;
+  hits = q ? all.filter(r => norm(r[1]).includes(q)) : all;
+  $("names-title").textContent = "Boys’ names · " +
+    (q ? `${fmt.format(hits.length)} of ${fmt.format(all.length)}` : fmt.format(all.length));
+  $("names").hidden = !hits.length;
+  $("names-msg").textContent = hits.length ? "" : `No names match “${find.q.trim()}”.`;
+  $("names").tBodies[0].innerHTML = "";
+  shown = 0;
+  showMore();
+}
+
+function loadNames() {
+  if (byRank || loading) return;
+  $("names-msg").textContent = "Loading…";
+  loading = fetch("boys-names-2025.json")
+    .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+    .then(rows => {
+      byRank = rows;
+      byName = rows.slice().sort((a, b) => a[1].localeCompare(b[1], "en"));
+      renderNames();
+    })
+    .catch(() => { $("names-msg").textContent = "Couldn’t load the names. Check your connection and reload."; })
+    .finally(() => { loading = null; });
+}
+
+function changeFind(patch) {
+  Object.assign(find, patch);
+  try { localStorage.setItem(NAMES_KEY, JSON.stringify(find)); } catch {}
+  renderNames();
+  scrollTo(0, 0);
+}
+
+function route() {
+  const view = location.hash === "#/names" ? "names" : "pairs";
+  for (const a of document.querySelectorAll("nav a")) {
+    const on = a.dataset.view === view;
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    $("v-" + a.dataset.view).hidden = !on;
+  }
+  try { localStorage.setItem(VIEW_KEY, view); } catch {}
+  if (view === "names") loadNames();
+  scrollTo(0, 0);
+}
+
+$("q").oninput = () => changeFind({ q: $("q").value });
+$("q").onkeydown = e => { if (e.key === "Enter") $("q").blur(); };
+for (const b of document.querySelectorAll(".sort")) b.onclick = () => changeFind({ sort: b.dataset.sort });
+new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) showMore(); }, { rootMargin: "800px" }).observe($("more"));
+
+try {
+  const saved = JSON.parse(localStorage.getItem(NAMES_KEY));
+  find = { q: String(saved.q), sort: saved.sort === "az" ? "az" : "rank" };
+  $("q").value = find.q;
+} catch {}
+renderNames();
+
+// Reopen on the last view used, unless the URL asks for one.
+try { if (!location.hash && localStorage.getItem(VIEW_KEY) === "names") history.replaceState(null, "", "#/names"); } catch {}
+addEventListener("hashchange", route);
+route();
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>

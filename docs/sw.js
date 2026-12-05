@@ -1,6 +1,6 @@
 // Network first, cache fallback: always fresh when online, still works offline.
 const CACHE = "pinyin-pairs-v1";
-const ASSETS = ["./", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const ASSETS = ["./", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "boys-names-2025.json"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
